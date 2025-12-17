@@ -12,19 +12,24 @@ class LoginPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
       listenWhen: (prev, curr) =>
-          prev.isAuthenticated != curr.isAuthenticated ||
-          prev.error != curr.error,
+          prev.status != curr.status || prev.error != curr.error,
       listener: (context, state) {
-        // ❗ SUCCESS
-        if (state.isAuthenticated) {
-          Navigator.pushReplacementNamed(context, AppRoutes.home);
-        }
+        // // ✅ Navigate ONLY when auth succeeds
+        // if (state.status == AuthStatus.authenticated) {
+        //   Navigator.pushReplacementNamed(context, AppRoutes.home);
+        //   return;
+        // }
 
-        // ❗ ERROR
+        // ❌ Show error ONCE per change
         if (state.error != null) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.error!)));
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.error!),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
         }
       },
       child: const LoginView(),

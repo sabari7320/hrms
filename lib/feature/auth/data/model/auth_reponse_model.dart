@@ -10,9 +10,11 @@ class AuthResponseModel {
   });
 
   factory AuthResponseModel.fromJson(Map<String, dynamic> json) {
+    print("Auth Response Model area");
+    print(json['token']);
     return AuthResponseModel(
       token: json['token'] as String,
-      userId: json['user_id'] as String,
+      userId: json['user_id'].toString(),
       email: json['email'] as String,
     );
   }

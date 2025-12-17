@@ -7,7 +7,9 @@ class LoginUseCase {
 
   LoginUseCase(this.repository);
 
-  Future<AuthEntity> call(String email, String password) {
-    return repository.login(email, password);
+  Future<AuthEntity> call(String email, String password, String propertyCode) {
+    print("Login usecases area");
+
+    return repository.login(email, password, propertyCode);
   }
 }
