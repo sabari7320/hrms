@@ -11,7 +11,6 @@ class AuthInterceptor extends Interceptor {
   final AuthSessionManager sessionManager;
 
   bool _isRefreshing = false;
-  final List<_QueuedRequest> _queue = [];
 
   AuthInterceptor(this.dio, this.storage, this.authApi, this.sessionManager);
 
@@ -21,9 +20,14 @@ class AuthInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     final token = await storage.getToken();
-    if (token != null && token.isNotEmpty) {
+
+    if (token != null &&
+        token.isNotEmpty &&
+        !options.path.contains('/login') &&
+        !options.path.contains('/refresh-token')) {
       options.headers['Authorization'] = 'Bearer $token';
     }
+
     handler.next(options);
   }
 
@@ -32,82 +36,53 @@ class AuthInterceptor extends Interceptor {
     DioException err,
     ErrorInterceptorHandler handler,
   ) async {
-    // Ignore non-401
-    if (err.response?.statusCode != 401) {
+    final statusCode = err.response?.statusCode;
+    final request = err.requestOptions;
+
+    // Ignore login & /refresh-token
+    if (request.path.contains('/login') ||
+        request.path.contains('/refresh-token')) {
       return handler.next(err);
     }
 
-    // Prevent infinite loop
-    if (err.requestOptions.extra['retried'] == true ||
-        err.requestOptions.path.contains('/refresh-token')) {
-      await storage.clear();
-      sessionManager.forceLogout();
+    if (statusCode != 401) {
       return handler.next(err);
     }
 
-    final completer = Completer<Response>();
-    _queue.add(_QueuedRequest(_cloneRequest(err.requestOptions), completer));
-
-    if (!_isRefreshing) {
-      _isRefreshing = true;
-
-      try {
-        final oldToken = await storage.getToken();
-        if (oldToken == null || oldToken.isEmpty) {
-          throw Exception('No token to refresh');
-        }
-
-        final newToken = await authApi.refreshToken();
-        await storage.saveToken(newToken);
-
-        for (final q in _queue) {
-          q.options
-            ..headers['Authorization'] = 'Bearer $newToken'
-            ..extra['retried'] = true;
-
-          final response = await dio.fetch(q.options);
-          q.completer.complete(response);
-        }
-      } catch (_) {
-        await storage.clear();
-        sessionManager.forceLogout();
-
-        for (final q in _queue) {
-          q.completer.completeError(err);
-        }
-      } finally {
-        _queue.clear();
-        _isRefreshing = false;
-      }
+    // Already retried once → logout
+    if (request.extra['retried'] == true) {
+      await _forceLogout();
+      return handler.next(err);
     }
+
+    if (_isRefreshing) {
+      return handler.next(err);
+    }
+
+    _isRefreshing = true;
 
     try {
-      handler.resolve(await completer.future);
+      final newToken = await authApi.refreshToken();
+      await storage.saveToken(newToken);
+
+      final retryOptions = request.copyWith(
+        headers: {...request.headers, 'Authorization': 'Bearer $newToken'},
+        extra: {...request.extra, 'retried': true},
+      );
+
+      final response = await dio.fetch(retryOptions);
+      _isRefreshing = false;
+
+      return handler.resolve(response);
     } catch (_) {
-      handler.next(err);
+      _isRefreshing = false;
+      await _forceLogout();
+      return handler.next(err);
     }
   }
 
-  RequestOptions _cloneRequest(RequestOptions r) {
-    return RequestOptions(
-      path: r.path,
-      method: r.method,
-      data: r.data,
-      baseUrl: r.baseUrl,
-      headers: Map<String, dynamic>.from(r.headers),
-      queryParameters: Map<String, dynamic>.from(r.queryParameters),
-      extra: Map<String, dynamic>.from(r.extra),
-      contentType: r.contentType,
-      responseType: r.responseType,
-      connectTimeout: r.connectTimeout,
-      receiveTimeout: r.receiveTimeout,
-      sendTimeout: r.sendTimeout,
-    );
+  Future<void> _forceLogout() async {
+    await storage.clear();
+    sessionManager.loggedOut();
   }
-}
-
-class _QueuedRequest {
-  final RequestOptions options;
-  final Completer<Response> completer;
-  _QueuedRequest(this.options, this.completer);
 }

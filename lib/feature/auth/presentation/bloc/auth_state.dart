@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 enum AuthStatus {
-  unknown, // app just started
+  //  unknown, // app just started
   authenticated, // logged in
   unauthenticated, // logged out
 }
@@ -12,7 +12,7 @@ class AuthState extends Equatable {
   final String? error;
 
   const AuthState({
-    this.status = AuthStatus.unknown,
+    this.status = AuthStatus.unauthenticated,
     this.isLoading = false,
     this.error,
   });

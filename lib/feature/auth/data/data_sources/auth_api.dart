@@ -18,19 +18,18 @@ class AuthApi {
         'property_code': propertyCode,
       },
     );
-    print(response.statusCode);
-    print("Auth API area");
-    print(response.data);
 
     return AuthResponseModel.fromJson(response.data['data']);
   }
 
   Future<String> refreshToken() async {
-    final response = await _dio.get(
-      '/refresh-token',
-      // data: {'token': oldToken},
-    );
-
-    return response.data['token'] as String;
+    try {
+      final response = await _dio.get('/refresh-token');
+      return response.data['token'] as String;
+    } on DioException catch (e) {
+      throw Exception("Failed to refresh token: ${e.message}");
+    } catch (e) {
+      throw Exception("Unexpected error during token refresh");
+    }
   }
 }

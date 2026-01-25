@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:hrms/feature/auth/data/data_sources/auth_api.dart';
 import 'package:hrms/feature/auth/domain/entity/user_entity.dart';
 import 'package:hrms/feature/auth/domain/repositories/auth_repository.dart';

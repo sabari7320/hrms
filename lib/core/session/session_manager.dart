@@ -1,17 +1,22 @@
 import 'dart:async';
 
-import 'dart:async';
+enum AuthSessionEvent { loggedIn, loggedOut }
 
 class AuthSessionManager {
-  final StreamController<void> _controller = StreamController<void>.broadcast();
+  final StreamController<AuthSessionEvent> _controller =
+      StreamController<AuthSessionEvent>.broadcast();
 
-  /// Exposed stream for listening
-  Stream<void> get stream => _controller.stream;
+  Stream<AuthSessionEvent> get stream => _controller.stream;
 
-  /// Trigger forced logout (401, refresh fail, etc.)
-  void forceLogout() {
+  void loggedIn() {
     if (!_controller.isClosed) {
-      _controller.add(null);
+      _controller.add(AuthSessionEvent.loggedIn);
+    }
+  }
+
+  void loggedOut() {
+    if (!_controller.isClosed) {
+      _controller.add(AuthSessionEvent.loggedOut);
     }
   }
 

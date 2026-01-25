@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hrms/core/error/failures.dart';
+
 import 'package:hrms/core/session/session_manager.dart';
 import 'package:hrms/core/storage/secure_storage_service.dart';
 import 'package:hrms/feature/auth/domain/usecase/login_usecase.dart';
@@ -12,17 +12,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SecureStorageService storage;
   final AuthSessionManager sessionManager;
 
-  late final StreamSubscription _logoutSub;
+  late final StreamSubscription<AuthSessionEvent> _sessionSub;
 
   AuthBloc(this.loginUseCase, this.storage, this.sessionManager)
-    : super(const AuthState()) {
+    : super(const AuthState(status: AuthStatus.unauthenticated)) {
     on<AppStarted>(_onAppStarted);
     on<LoginRequested>(_onLoginRequested);
     on<LogoutRequested>(_onLogoutRequested);
 
-    // 🔥 forced logout from interceptor
-    _logoutSub = sessionManager.stream.listen((_) {
-      add(LogoutRequested());
+    // 🔥 LISTEN ONLY FOR LOGOUT
+    _sessionSub = sessionManager.stream.listen((event) {
+      if (event == AuthSessionEvent.loggedOut) {
+        add(LogoutRequested());
+      }
     });
   }
 
@@ -42,27 +44,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     LoginRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(state.copyWith(isLoading: true, clearError: true));
+    emit(state.copyWith(isLoading: true, error: null));
 
     try {
-      print('Login successful from bloc area');
-      final user = await loginUseCase(
+      final response = await loginUseCase(
         event.email,
         event.password,
         event.propertyCode,
       );
+      await storage.saveToken(response.email);
+      await storage.saveToken(response.token);
 
-      await storage.saveToken(user.token);
-      print('Login successful, token saved: ${user.token}');
+      // 🔥 DO NOT trigger logout
+      sessionManager.loggedIn();
+
       emit(state.copyWith(status: AuthStatus.authenticated, isLoading: false));
-    } on Failure catch (e) {
-      print("ERROR DURING LOGIN: $e");
-
+    } catch (e) {
       emit(
         state.copyWith(
           status: AuthStatus.unauthenticated,
           isLoading: false,
-          error: e.message,
+          error: e.toString(),
         ),
       );
     }
@@ -79,7 +81,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   @override
   Future<void> close() {
-    _logoutSub.cancel();
+    _sessionSub.cancel();
     return super.close();
   }
 }
