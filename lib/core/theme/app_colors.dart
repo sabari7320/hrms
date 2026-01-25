@@ -10,4 +10,5 @@ abstract class AppColors {
 
   static const Color gradient1 = Color(0xFF0A7BD8);
   static const Color gradient2 = Color(0xFF0A2E8A);
+  static Color cardBackground = Colors.blue.shade900;
 }

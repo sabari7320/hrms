@@ -8,8 +8,17 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl(this.api);
 
   @override
-  Future<AuthEntity> login(String email, String password) async {
-    final response = await api.login(email: email, password: password);
+  Future<AuthEntity> login(
+    String email,
+    String password,
+    String propertyCode,
+  ) async {
+    print("auth repo Impl area");
+    final response = await api.login(
+      email: email,
+      password: password,
+      propertyCode: propertyCode,
+    );
 
     return AuthEntity(
       token: response.token,
