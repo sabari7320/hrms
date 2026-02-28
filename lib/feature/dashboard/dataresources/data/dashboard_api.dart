@@ -13,6 +13,8 @@ class DashboardApi {
       final response = await _dio.get('/user/attendance/summary');
 
       if (response.statusCode == 200) {
+        print("attendance summary data result:");
+        print(response.data);
         return AttendanceCountsModel.fromJson(response.data);
       } else {
         throw Exception("Failed to load attendance counts");

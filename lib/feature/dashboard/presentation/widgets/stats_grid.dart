@@ -9,6 +9,7 @@ class StatsGrid extends StatelessWidget {
   const StatsGrid({super.key, required this.data});
   @override
   Widget build(BuildContext context) {
+    print("leaves approved $data");
     final String todayPuchin = AppDateFormatter.isoToLocalAmPm(
       (data?.todayIn),
     ).toString();

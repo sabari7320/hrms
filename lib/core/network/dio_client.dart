@@ -26,7 +26,8 @@ class DioClient {
   DioClient(AuthInterceptor authInterceptor)
     : dio = Dio(
         BaseOptions(
-          baseUrl: "https://hmca-api.hezee.co.in/api",
+          // baseUrl: "https://hmca-api.hezee.co.in/api",
+          baseUrl: "https://eckw4okoo00oggoksocgg4c4.82.29.160.6.sslip.io/api",
           connectTimeout: const Duration(seconds: 30),
           receiveTimeout: const Duration(seconds: 30),
           responseType: ResponseType.json,
